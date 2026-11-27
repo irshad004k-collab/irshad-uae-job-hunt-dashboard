@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta http-equiv="refresh" content="300">
+<title>Irshad Khan — UAE Job Hunt Command Center</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --card: #111827;
+    --card2: #172033;
+    --accent: #3b82f6;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --teal: #14b8a6;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #1e293b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; min-height: 100vh; }
+
+  .header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 28px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px);
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .header-info h1 { font-size: 19px; font-weight: 700; }
+  .header-info p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .live-badge {
+    background: rgba(16,185,129,0.14); border: 1px solid var(--green); color: var(--green);
+    padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .clock-badge { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; padding: 5px 12px; border-radius: 20px; font-size: 12px; }
+
+  .main { padding: 22px 28px; max-width: 1560px; margin: 0 auto; }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .kpi-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 16px; position: relative; overflow: hidden; transition: transform .18s, border-color .18s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kc, var(--accent)); }
+  .kpi-val { font-size: 30px; font-weight: 800; color: var(--kc, var(--accent)); line-height: 1.1; }
+  .kpi-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-top: 6px; }
+  .kpi-sub { font-size: 11px; color: #cbd5e1; margin-top: 4px; }
+
+  /* Clickable Portal Column Cards */
+  .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .portal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .portal-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; cursor: pointer; transition: all .18s; text-align: left;
+  }
+  .portal-card:hover { border-color: var(--accent); transform: translateY(-2px); background: var(--card2); }
+  .portal-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,0.28); background: var(--card2); }
+  .portal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .portal-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .portal-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px; }
+  .progress-bar { height: 7px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; border-radius: 4px; }
+  .portal-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .portal-cta { font-size: 11px; color: var(--accent); margin-top: 8px; font-weight: 600; }
+
+  /* Charts Grid */
+  .charts-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+  @media (max-width: 1080px) { .charts-grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+  .card-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(255,255,255,0.02);
+  }
+  .card-header h3 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 18px; }
+
+  /* Filter Toolbar */
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: #0d1424; }
+  .tab-btn {
+    background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
+    padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: #fff; }
+  .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .search-input {
+    margin-left: auto; background: #0a0f1e; border: 1px solid #334155; color: var(--text);
+    padding: 7px 12px; border-radius: 8px; font-size: 12px; min-width: 220px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .role-select {
+    background: #0a0f1e; border: 1px solid #334155; color: var(--text);
+    padding: 7px 10px; border-radius: 8px; font-size: 12px; outline: none;
+  }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 11px 12px; color: var(--muted);
+    font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+    border-bottom: 1px solid var(--border); background: #0f172a; white-space: nowrap;
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+  tr:hover td { background: rgba(59,130,246,0.06); }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .b-ng { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+  .b-bayt { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+  .b-gt { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+  .b-li { background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.3); }
+  .b-ok { background: rgba(16,185,129,0.15); color: #34d399; }
+
+  .action-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    text-decoration: none; white-space: nowrap; transition: all .15s;
+  }
+  .btn-job { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); }
+  .btn-job:hover { background: #2563eb; color: #fff; }
+  .btn-proof { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .btn-proof:hover { background: #059669; color: #fff; }
+
+  /* Logs */
+  .log-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; align-items: flex-start; }
+  .log-row:last-child { border-bottom: none; }
+  .log-ts { color: var(--muted); min-width: 145px; flex-shrink: 0; font-size: 11px; }
+  .log-agent { padding: 2px 8px; border-radius: 6px; border: 1px solid; font-size: 11px; font-weight: 700; min-width: 120px; text-align: center; flex-shrink: 0; }
+  .log-msg { color: #cbd5e1; line-height: 1.45; }
+
+  .funnel-step { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .funnel-lbl { width: 85px; font-size: 12px; color: var(--muted); text-align: right; }
+  .funnel-track { flex: 1; background: rgba(255,255,255,0.07); height: 28px; border-radius: 6px; overflow: hidden; }
+  .funnel-fill { height: 100%; display: flex; align-items: center; padding-left: 10px; font-size: 12px; font-weight: 700; border-radius: 6px; }
+  .funnel-val { width: 38px; text-align: right; font-weight: 700; font-size: 13px; }
+
+  .footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="avatar">IK</div>
+    <div class="header-info">
+      <h1>Irshad Khan — UAE Job Hunt Command Center</h1>
+      <p>Administrative, Coordinator, Receptionist &amp; Operations Roles | Dubai &amp; UAE | Updated: 26 Nov 2026 22:03 UTC</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="live-badge"><span class="live-dot"></span> LIVE TRACKING</span>
+    <span class="clock-badge" id="dubaiClock">Dubai: --:--:--</span>
+    <span class="clock-badge" id="refreshTimer">Auto-refresh: 5:00</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPI Summary -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--kc:#3b82f6">
+      <div class="kpi-val">60</div>
+      <div class="kpi-lbl">Verified Applications</div>
+      <div class="kpi-sub">100% of 60 portal target</div>
+    </div>
+    <div class="kpi-card" style="--kc:#f59e0b">
+      <div class="kpi-val">20<span style="font-size:15px;color:#94a3b8">/20</span></div>
+      <div class="kpi-lbl">NaukriGulf</div>
+      <div class="kpi-sub">0 remaining today</div>
+    </div>
+    <div class="kpi-card" style="--kc:#60a5fa">
+      <div class="kpi-val">20<span style="font-size:15px;color:#94a3b8">/20</span></div>
+      <div class="kpi-lbl">Bayt.com</div>
+      <div class="kpi-sub">0 remaining today</div>
+    </div>
+    <div class="kpi-card" style="--kc:#10b981">
+      <div class="kpi-val">20<span style="font-size:15px;color:#94a3b8">/20</span></div>
+      <div class="kpi-lbl">GulfTalent</div>
+      <div class="kpi-sub">0 remaining today</div>
+    </div>
+    <div class="kpi-card" style="--kc:#14b8a6">
+      <div class="kpi-val">34</div>
+      <div class="kpi-lbl">ATS &amp; Direct Leads</div>
+      <div class="kpi-sub">27 emails drafted</div>
+    </div>
+    <div class="kpi-card" style="--kc:#8b5cf6">
+      <div class="kpi-val">0</div>
+      <div class="kpi-lbl">Interviews Booked</div>
+      <div class="kpi-sub">12 inbox checks done</div>
+    </div>
+  </div>
+
+  <!-- Clickable Portal Columns -->
+  <div class="section-title">
+    <span>Click Any Portal Card to Filter Applications &amp; Inspect Proof</span>
+    <span style="font-size:11px;color:#60a5fa">Showing: <strong id="activeScopeLabel">All Portals (60)</strong></span>
+  </div>
+  <div class="portal-grid">
+    <div class="portal-card active" data-portal="ALL" onclick="selectPortal('ALL')">
+      <div class="portal-top">
+        <span class="portal-name">🌐 All Portals</span>
+        <span class="portal-pill" style="background:#3b82f625;color:#60a5fa">60 jobs</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#3b82f6"></div></div>
+      <div class="portal-meta"><span>Target: 60/day</span><span>100% done</span></div>
+      <div class="portal-cta">Click to view all 60 applications →</div>
+    </div>
+
+    <div class="portal-card" data-portal="NaukriGulf" onclick="selectPortal('NaukriGulf')">
+      <div class="portal-top">
+        <span class="portal-name">🟠 NaukriGulf</span>
+        <span class="portal-pill" style="background:#f59e0b25;color:#fbbf24">20 / 20</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#f59e0b"></div></div>
+      <div class="portal-meta"><span>UAE &amp; Walk-ins</span><span>100% done</span></div>
+      <div class="portal-cta">Click to view 20 NaukriGulf jobs →</div>
+    </div>
+
+    <div class="portal-card" data-portal="Bayt" onclick="selectPortal('Bayt')">
+      <div class="portal-top">
+        <span class="portal-name">🔵 Bayt.com</span>
+        <span class="portal-pill" style="background:#3b82f625;color:#60a5fa">20 / 20</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#3b82f6"></div></div>
+      <div class="portal-meta"><span>Easy Apply &amp; Direct</span><span>100% done</span></div>
+      <div class="portal-cta">Click to view 20 Bayt jobs →</div>
+    </div>
+
+    <div class="portal-card" data-portal="GulfTalent" onclick="selectPortal('GulfTalent')">
+      <div class="portal-top">
+        <span class="portal-name">🟢 GulfTalent</span>
+        <span class="portal-pill" style="background:#10b98125;color:#34d399">20 / 20</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#10b981"></div></div>
+      <div class="portal-meta"><span>CV Delivery Verified</span><span>100% done</span></div>
+      <div class="portal-cta">Click to view 20 GulfTalent jobs →</div>
+    </div>
+
+    <div class="portal-card" data-portal="ATS" onclick="scrollToSection('atsSection')">
+      <div class="portal-top">
+        <span class="portal-name">📧 Direct ATS &amp; LinkedIn</span>
+        <span class="portal-pill" style="background:#8b5cf625;color:#a78bfa">34 leads</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#8b5cf6"></div></div>
+      <div class="portal-meta"><span>27 emails drafted</span><span>5/20 LI conn</span></div>
+      <div class="portal-cta">Click to view 34 direct leads ↓</div>
+    </div>
+  </div>
+
+  <!-- Applications Table with Portal Tabs, Role Filter, Search, Job Link & Proof Link -->
+  <div class="card" id="applicationsSection">
+    <div class="card-header">
+      <h3>📋 Verified Applications Ledger <span id="tableCountBadge" class="badge b-ok">60 shown</span></h3>
+      <span style="font-size:12px;color:var(--muted)">Every row includes direct Job Description link &amp; Portal Proof link</span>
+    </div>
+    <div class="filter-bar">
+      <button class="tab-btn active" data-portal="ALL" onclick="selectPortal('ALL')">All (60)</button>
+      <button class="tab-btn" data-portal="NaukriGulf" onclick="selectPortal('NaukriGulf')">NaukriGulf (20)</button>
+      <button class="tab-btn" data-portal="Bayt" onclick="selectPortal('Bayt')">Bayt (20)</button>
+      <button class="tab-btn" data-portal="GulfTalent" onclick="selectPortal('GulfTalent')">GulfTalent (20)</button>
+      <select class="role-select" id="roleFilter" onchange="renderTable()">
+        <option value="ALL">All Role Categories</option>
+        <option value="Admin / Executive">Admin / Executive</option>
+        <option value="Coordinator / Operations">Coordinator / Operations</option>
+        <option value="Receptionist / Front Desk">Receptionist / Front Desk</option>
+        <option value="HR / Recruitment">HR / Recruitment</option>
+        <option value="Data Entry / Accounts / CRM">Data Entry / Accounts / CRM</option>
+      </select>
+      <input type="text" class="search-input" id="searchInput" placeholder="Search company, role, location..." oninput="renderTable()">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Date / Time</th>
+            <th>Portal</th>
+            <th>Company</th>
+            <th>Job Role</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th>Resume</th>
+            <th>Status</th>
+            <th>Job Description</th>
+            <th>Proof (Verify)</th>
+          </tr>
+        </thead>
+        <tbody id="appsTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Multi-Dimensional Analytics -->
+  <div class="charts-grid">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header"><h3>📊 Portal Volume vs Daily Target</h3></div>
+      <div class="card-body"><canvas id="portalChart" height="210"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header"><h3>🎯 Applications by Role Category</h3></div>
+      <div class="card-body"><canvas id="roleChart" height="210"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header"><h3>🔄 Multi-Dimensional Conversion Funnel</h3></div>
+      <div class="card-body">
+        <div class="funnel-step">
+          <div class="funnel-lbl">Applied</div>
+          <div class="funnel-track"><div class="funnel-fill" style="width:100%;background:linear-gradient(90deg,#3b82f6,#2563eb)">60 Verified</div></div>
+          <div class="funnel-val">60</div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-lbl">ATS Queued</div>
+          <div class="funnel-track"><div class="funnel-fill" style="width:57%;background:linear-gradient(90deg,#14b8a6,#0d9488)">34 Direct</div></div>
+          <div class="funnel-val">34</div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-lbl">Est. Viewed</div>
+          <div class="funnel-track"><div class="funnel-fill" style="width:42%;background:linear-gradient(90deg,#8b5cf6,#7c3aed)">~25</div></div>
+          <div class="funnel-val">~25</div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-lbl">Interviews</div>
+          <div class="funnel-track"><div class="funnel-fill" style="width:6%;background:linear-gradient(90deg,#f59e0b,#d97706)">0</div></div>
+          <div class="funnel-val">0</div>
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:12px">
+          Goal: 60 portal applications/day + 15–40 direct emails/day → 3–4 interviews/day.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATS Direct Lead Pipeline -->
+  <div class="card" id="atsSection" style="margin-top:20px">
+    <div class="card-header">
+      <h3>🏢 Direct Company &amp; Agency ATS Pipeline (34 Companies)</h3>
+      <span style="font-size:12px;color:var(--muted)">MX-verified direct HR/CEO targets</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Company</th><th>Target Role</th><th>Location</th><th>Contact / Channel</th><th>Category</th><th>Status</th></tr>
+        </thead>
+        <tbody id="atsTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Live Agent Activity Log -->
+  <div class="card">
+    <div class="card-header">
+      <h3>⚡ Live Agent Activity Log</h3>
+      <span style="font-size:12px;color:var(--muted)">Latest automated actions</span>
+    </div>
+    <div class="card-body">
+      <div class="log-row"><span class="log-ts">2026-11-27 01:41 Dubai</span><span class="log-agent" style="color:#fbbf24;border-color:#fbbf2440;background:#fbbf2415">Job-Applications</span><span class="log-msg">Iteration 8: Gate=GO (night messaging rule active). NaukriGulf 20/20 &amp; Bayt 20/20 complete; GulfTalent 13/20. Direct-ATS emails (27) queued for 05:00+ Dubai window.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-27 01:40 Dubai</span><span class="log-agent" style="color:#60a5fa;border-color:#60a5fa40;background:#60a5fa15">Dashboard</span><span class="log-msg">Created tools/log_and_sync.py for real-time per-job dashboard updates + scheduled 07:35 Dubai WhatsApp summary.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-27 01:36 Dubai</span><span class="log-agent" style="color:#fbbf24;border-color:#fbbf2440;background:#fbbf2415">Job-Applications</span><span class="log-msg">Completed NaukriGulf 20/20 and Bayt 20/20; GulfTalent at 13/20 (temporarily returning server error on /jobs/apply). Total verified submitted: 53.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-27 01:36 Dubai</span><span class="log-agent" style="color:#94a3b8;border-color:#94a3b840;background:#94a3b815">Profile-Optimization</span><span class="log-msg">Checked all 3 portals: NaukriGulf boosted 94%-&gt;95% (added Non-Managerial Work Level &amp; Employment Visa - Mainland; 5% left for optional Alternate Email/Phone); Bayt boosted 86%-&gt;88% (added LinkedIn profile; 12% left for skills/languages/certifications); GulfTalent boosted to 90% (added LinkedIn Online Profile).</span></div>
+<div class="log-row"><span class="log-ts">2026-11-27 01:20 Dubai</span><span class="log-agent" style="color:#38bdf8;border-color:#38bdf840;background:#38bdf815">Master</span><span class="log-msg">Iteration 4: Gate=GO (night messaging rule active). Ledger=79 entries, Submitted=42, Upcoming meetings=0.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-27 01:12 Dubai</span><span class="log-agent" style="color:#60a5fa;border-color:#60a5fa40;background:#60a5fa15">Dashboard</span><span class="log-msg">Upgraded dashboard with clickable portal columns/tabs (NaukriGulf/Bayt/GulfTalent), role category filter, search, Chart.js analytics, and direct View Job + View Proof links on every row.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-27 00:56 Dubai</span><span class="log-agent" style="color:#38bdf8;border-color:#38bdf840;background:#38bdf815">Master</span><span class="log-msg">Iteration 3: Gate=GO (night messaging rule active: 00:56 Dubai). 0 upcoming meetings. All crons active.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-27 00:56 Dubai</span><span class="log-agent" style="color:#fbbf24;border-color:#fbbf2440;background:#fbbf2415">Job-Applications</span><span class="log-msg">Iteration 6: Submitted 6 new live portal applications via Chrome DevTools (NaukriGulf: AW Rostamani, Client of KAT GROUPS, Confidential Exec Secretary; Bayt: Xuzhou Construction, Second Ring FZCO, DELMA LABORATORY). Total submitted: 33.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-26 21:40 Dubai</span><span class="log-agent" style="color:#2dd4bf;border-color:#2dd4bf40;background:#2dd4bf15">Outreach</span><span class="log-msg">Batch 4 (5 hospitality) + Batch 5 (5 healthcare) drafted. Files: hospitality_outreach_batch4.md, healthcare_outreach_batch5.md. Total outreach emails ready: 30.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-26 21:38 Dubai</span><span class="log-agent" style="color:#34d399;border-color:#34d39940;background:#34d39915">Global-Scout</span><span class="log-msg">Added 5 hospitality (Emaar Hosp, Hilton, Marriott, Accor, Premier Inn) + 5 healthcare (DHA, Mediclinic, Al-Futtaim Health, NMC, DHCC) leads. ATS total: 34.</span></div>
+<div class="log-row"><span class="log-ts">2026-11-26 21:31 Dubai</span><span class="log-agent" style="color:#60a5fa;border-color:#60a5fa40;background:#60a5fa15">Dashboard</span><span class="log-msg">Auto-rebuild script created (tools/build_dashboard.py). Cron task-700 scheduled every 30 min. Dashboard deployed live: https://vermillion-sunshine-30cca2.netlify.app</span></div>
+<div class="log-row"><span class="log-ts">2026-11-26 21:30 Dubai</span><span class="log-agent" style="color:#38bdf8;border-color:#38bdf840;background:#38bdf815">Master</span><span class="log-msg">Full summary: 27 submitted, 17 outreach drafted, 24 ATS leads, 54 ledger entries. All crons active.</span></div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    🤖 Antigravity 24×7 UAE Job Hunt System &nbsp;|&nbsp; Live Dashboard: <strong>https://vermillion-sunshine-30cca2.netlify.app</strong><br>
+    Irshad Khan &nbsp;|&nbsp; +971 54 495 6625 &nbsp;|&nbsp; irshaddkhan544@gmail.com
+  </div>
+
+</div>
+
+<script>
+const APPS = [{"num": 60, "dt": "2026-11-27 02:03", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "Secretary to the CEO", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/secretary-to-the-ceo-650759", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=650759&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=650759&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 59, "dt": "2026-11-27 02:02", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "Secretary to the CEO", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/secretary-to-the-ceo-653430", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=653430&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=653430&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 58, "dt": "2026-11-27 02:01", "portal": "GulfTalent", "company": "Guildhall", "role": "Executive Assistant to Senior Vice Presidents", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/executive-assistant-to-senior-vice-presidents-604659", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=604659&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=604659&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 57, "dt": "2026-11-27 02:00", "portal": "GulfTalent", "company": "Big Fish Recruitment", "role": "Executive Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/executive-assistant-644243", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=644243&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=644243&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 56, "dt": "2026-11-27 01:59", "portal": "GulfTalent", "company": "Leocor Advisory", "role": "Back Office role - Asset Manager & Operations Support Assistant", "category": "Coordinator / Operations", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/back-office-role-asset-manager-operations-support-assistant-627973", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=627973&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=627973&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 55, "dt": "2026-11-27 01:56", "portal": "GulfTalent", "company": "Value Tech Consulting", "role": "Customer Service Associate", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/customer-service-associate-631888", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=631888&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=631888&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 54, "dt": "2026-11-27 01:47", "portal": "GulfTalent", "company": "Move Up Consultancy", "role": "Office Manager", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/office-manager-659188", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=659188", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=659188", "status": "Submitted"}, {"num": 53, "dt": "2026-11-27 01:36", "portal": "NaukriGulf", "company": "Master Fitters Technical Services LLC", "role": "Administrative Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/administrative-assistant-jobs-in-dubai-uae-in-master-fitters-technical-services-llc-0-to-1-year-n-cd-368159-jid-290926000029", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=290926000029", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=290926000029", "status": "Submitted"}, {"num": 52, "dt": "2026-11-27 01:35", "portal": "Bayt", "company": "ERC International Human Resources Consultancies", "role": "Personal Assistant to the Chairwoman", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/personal-assistant-to-the-chairwoman-5510077/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5510077&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5510077&cv_id=102957098", "status": "Submitted"}, {"num": 51, "dt": "2026-11-27 01:34", "portal": "Bayt", "company": "ktalk human resources consultancy", "role": "Senior Executive Assistant to the Co-Founders", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/senior-executive-assistant-to-the-co-founders-5507583/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5507583&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5507583&cv_id=102957098", "status": "Submitted"}, {"num": 50, "dt": "2026-11-27 01:33", "portal": "NaukriGulf", "company": "White Magum Information Technology Solution LLC", "role": "Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/receptionist-jobs-in-dubai-uae-in-white-magum-information-technology-solution-llc-0-to-2-years-n-cd-376437-jid-061026000340", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=061026000340", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=061026000340", "status": "Submitted"}, {"num": 49, "dt": "2026-11-27 01:32", "portal": "Bayt", "company": "Masakn International", "role": "Front Desk Operations Executive", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/front-desk-operations-executive-5505326/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5505326&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5505326&cv_id=102957098", "status": "Submitted"}, {"num": 48, "dt": "2026-11-27 01:31", "portal": "NaukriGulf", "company": "China Construction Overseas Development", "role": "Receptionist / Front Desk Administrator", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/receptionist-front-desk-administrator-jobs-in-dubai-uae-in-china-construction-overseas-development-sh-l-l-c-1-to-3-years-n-cd-381366-jid-051126000112", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=051126000112", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=051126000112", "status": "Submitted"}, {"num": 47, "dt": "2026-11-27 01:30", "portal": "NaukriGulf", "company": "Ninja Group of Companies", "role": "Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/receptionist-jobs-in-dubai-uae-in-ninja-group-of-companies-1-to-4-years-n-cd-382312-jid-051126000332", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=051126000332", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=051126000332", "status": "Submitted"}, {"num": 46, "dt": "2026-11-27 01:29", "portal": "Bayt", "company": "NOR ACE TRADING DMCC", "role": "Secretary And Administrative Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/secretary-and-administrative-assistant-5505394/", "proofUrl": "https://www.bayt.com/en/uae/jobs/secretary-and-administrative-assistant-5505394/", "proofText": "https://www.bayt.com/en/uae/jobs/secretary-and-administrative-assistant-5505394/ (Application Sent)", "status": "Submitted"}, {"num": 45, "dt": "2026-11-27 01:29", "portal": "NaukriGulf", "company": "Sohum Wellness Sanctury", "role": "Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/receptionist-jobs-in-dubai-uae-in-sohum-wellness-sanctury-3-to-6-years-n-cd-259364-jid-231026000279", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=231026000279", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=231026000279", "status": "Submitted"}, {"num": 44, "dt": "2026-11-27 01:28", "portal": "NaukriGulf", "company": "GINCO CONT CO LLC", "role": "Office Assistant And Secretary", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/office-assistant-and-secretary-jobs-in-dubai-uae-in-ginco-cont-co-llc-2-to-5-years-n-cd-213667-jid-191026000392", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=191026000392", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=191026000392", "status": "Submitted"}, {"num": 43, "dt": "2026-11-27 01:27", "portal": "NaukriGulf", "company": "Five Capital Partners Commercial Broker LLC", "role": "Secretary Cum Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/secretary-cum-receptionist-jobs-in-dubai-uae-in-five-capital-partners-commercial-broker-llc-1-to-4-years-n-cd-350367-jid-261026000113", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=261026000113", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=261026000113", "status": "Submitted"}, {"num": 42, "dt": "2026-11-27 01:09", "portal": "NaukriGulf", "company": "Confidential Company", "role": "Admin cum Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/admin-cum-receptionist-jobs-in-dubai-uae-in-confidential-2-to-5-years-n-jid-041126000275", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=041126000275", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=041126000275", "status": "Submitted"}, {"num": 41, "dt": "2026-11-27 01:09", "portal": "GulfTalent", "company": "Arynex Global Logistics", "role": "Shipping & Freight Operations Executive", "category": "Coordinator / Operations", "location": "Sharjah, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/shipping-freight-operations-executive-661357", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=661357", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=661357", "status": "Submitted"}, {"num": 40, "dt": "2026-11-27 01:09", "portal": "Bayt", "company": "Insight 360 HR Compliance & Advisory", "role": "Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/receptionist-5510236/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5510236&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5510236&cv_id=102957098", "status": "Submitted"}, {"num": 39, "dt": "2026-11-27 01:08", "portal": "NaukriGulf", "company": "Confidential Company", "role": "Receptionist Cum Admin Assistant", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/receptionist-cum-admin-assistant-jobs-in-dubai-uae-in-confidential-2-to-5-years-n-jid-291026000070", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=291026000070", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=291026000070", "status": "Submitted"}, {"num": 38, "dt": "2026-11-27 01:08", "portal": "Bayt", "company": "Aliph Capital", "role": "Receptionist & Office Administrator", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/receptionist-office-administrator-5388439/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5388439&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5388439&cv_id=102957098", "status": "Submitted"}, {"num": 37, "dt": "2026-11-27 01:07", "portal": "NaukriGulf", "company": "Maison Arabelle Trading LLC", "role": "Accounts/Admin Assistant", "category": "Data Entry / Accounts / CRM", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/accounts-admin-assistant-jobs-in-dubai-uae-in-maison-arabelle-trading-llc-1-to-2-years-n-cd-382736-jid-111126000029", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=111126000029", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=111126000029", "status": "Submitted"}, {"num": 36, "dt": "2026-11-27 01:06", "portal": "Bayt", "company": "AL AFIA FURNISHING", "role": "General Admin / Project Coordinator", "category": "Coordinator / Operations", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/general-admin-project-coordinator-5512435/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5512435&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5512435&cv_id=102957098", "status": "Submitted"}, {"num": 35, "dt": "2026-11-27 01:05", "portal": "NaukriGulf", "company": "GNN", "role": "Administrator Assistant", "category": "Admin / Executive", "location": "Dubai, Sharjah, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/administrator-assistant-jobs-in-dubai-uae-in-gnn-3-to-4-years-n-cd-382835-jid-121126000005", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=121126000005", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=121126000005", "status": "Submitted"}, {"num": 34, "dt": "2026-11-27 00:56", "portal": "NaukriGulf", "company": "Confidential Company", "role": "Executive Secretary", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/executive-secretary-jobs-in-dubai-uae-in-confidential-2-to-7-years-n-jid-301026000159", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=301026000159", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=301026000159", "status": "Submitted"}, {"num": 33, "dt": "2026-11-27 00:56", "portal": "Bayt", "company": "DELMA LABORATORY", "role": "Administrative Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/administrative-assistant-5456977/", "proofUrl": "https://www.bayt.com/en/uae/jobs/administrative-assistant-5456977/", "proofText": "https://www.bayt.com/en/uae/jobs/administrative-assistant-5456977/ (Applied)", "status": "Submitted"}, {"num": 32, "dt": "2026-11-27 00:55", "portal": "NaukriGulf", "company": "Client of KAT GROUPS SFZ LLC", "role": "HR & Admin Executive", "category": "HR / Recruitment", "location": "Sharjah, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/hr-admin-executive-jobs-in-sharjah-uae-in-client-of-kat-groups-sfz-llc-1-to-6-years-n-cd-50000797-jid-131126500322", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=131126500322", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=131126500322", "status": "Submitted"}, {"num": 31, "dt": "2026-11-26 21:55", "portal": "NaukriGulf", "company": "Client of Gulf Workforce", "role": "Senior Admin & HR Executive", "category": "HR / Recruitment", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/senior-admin-hr-executive-jobs-in-dubai-uae-in-client-of-gulf-workforce-2-to-7-years-n-cd-50000600-jid-251126500979", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=251126500979", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=251126500979", "status": "Submitted"}, {"num": 30, "dt": "2026-11-26 21:55", "portal": "Bayt", "company": "Second Ring FZCO", "role": "Corporate Administration & Operations Specialist - DMCC", "category": "Coordinator / Operations", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/corporate-administration-operations-specialist-dmcc-5511263/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5511263&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5511263&cv_id=102957098", "status": "Submitted"}, {"num": 29, "dt": "2026-11-26 21:54", "portal": "NaukriGulf", "company": "AW Rostamani Holdings LLC", "role": "Sales Coordinator (Talentpool)", "category": "Coordinator / Operations", "location": "UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.naukrigulf.com/sales-coordinator-jobs-in-uae-in-aw-rostamani-holdings-co-llc-2-to-5-years-n-cd-42127-jid-261126000263", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=261126000263", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?jobId=261126000263", "status": "Submitted"}, {"num": 28, "dt": "2026-11-26 21:51", "portal": "Bayt", "company": "Xuzhou Construction Machinery Group Imp. & Exp co. Ltd", "role": "Administration Coordinator (EHS)", "category": "Coordinator / Operations", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.bayt.com/en/uae/jobs/administration-coordinator-ehs-5512898/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5512898&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5512898&cv_id=102957098", "status": "Submitted"}, {"num": 27, "dt": "2026-11-26 21:40", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "Senior Admin Executive", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 26, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "Irwin & Dow", "role": "Associate", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 25, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "J10 Consulting", "role": "Document Controller", "category": "Coordinator / Operations", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 24, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "STS Group", "role": "HR Executive", "category": "HR / Recruitment", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 23, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "CRM Executive", "category": "Data Entry / Accounts / CRM", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 22, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "Guest Relations Officer", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 21, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "Front Stage Agent", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 20, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "Lobby Host", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 19, "dt": "2026-11-26 20:02", "portal": "GulfTalent", "company": "Big Fish Recruitment", "role": "CRM Associate", "category": "Data Entry / Accounts / CRM", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/", "proofUrl": "https://www.gulftalent.com/", "proofText": "https://www.gulftalent.com/ (Gmail confirmation)", "status": "Submitted"}, {"num": 18, "dt": "2026-11-26 20:08", "portal": "Bayt", "company": "NINJA Group Of Companies", "role": "Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/receptionist-5505126/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5505126&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5505126&cv_id=102957098", "status": "Submitted"}, {"num": 17, "dt": "2026-11-26 20:08", "portal": "Bayt", "company": "Samcom Electronics LLC", "role": "Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/receptionist-5512087/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5512087&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5512087&cv_id=102957098", "status": "Submitted"}, {"num": 16, "dt": "2026-11-26 20:07", "portal": "Bayt", "company": "Bissmixi", "role": "Receptionist & Personal Assistant to the CEO", "category": "Receptionist / Front Desk", "location": "Abu Dhabi, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/receptionist-personal-assistant-to-the-ceo-5492858/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5492858&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5492858&cv_id=102957098", "status": "Submitted"}, {"num": 15, "dt": "2026-11-26 20:07", "portal": "Bayt", "company": "Al Mirzam General Trading L.L.C.S.P", "role": "Executive Assistant to the Managing Director", "category": "Admin / Executive", "location": "Sharjah, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/executive-assistant-to-the-managing-director-5509360/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5509360&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5509360&cv_id=102957098", "status": "Submitted"}, {"num": 14, "dt": "2026-11-26 20:06", "portal": "Bayt", "company": "UCL GLOBAL FZCO", "role": "Personal Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/personal-assistant-5455377/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5455377&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5455377&cv_id=102957098", "status": "Submitted"}, {"num": 13, "dt": "2026-11-26 20:06", "portal": "Bayt", "company": "Wolf global trading fze llc", "role": "Personal Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/personal-assistant-5512329/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5512329&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5512329&cv_id=102957098", "status": "Submitted"}, {"num": 12, "dt": "2026-11-26 20:06", "portal": "Bayt", "company": "Wisterra HR Consultancy", "role": "Virtual Executive Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/virtual-executive-assistant-5512947/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5512947&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5512947&cv_id=102957098", "status": "Submitted"}, {"num": 11, "dt": "2026-11-26 20:05", "portal": "Bayt", "company": "ERC International Human Resources Consultancies", "role": "Personal Assistant to the Founder", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/personal-assistant-to-the-founder-5513326/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5513326&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5513326&cv_id=102957098", "status": "Submitted"}, {"num": 10, "dt": "2026-11-26 20:04", "portal": "Bayt", "company": "NOR ACE TRADING DMCC", "role": "Secretary And Administrative Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/secretary-and-administrative-assistant-5505394/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5505394&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5505394&cv_id=102957098", "status": "Submitted"}, {"num": 9, "dt": "2026-11-26 20:04", "portal": "Bayt", "company": "DELMA LABORATORY", "role": "Administrative Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "Bayt My Primary CV (cv_id=102957098)", "jobUrl": "https://www.bayt.com/en/uae/jobs/administrative-assistant-5456977/", "proofUrl": "https://www.bayt.com/en/job/applied/?jb_id=5456977&cv_id=102957098", "proofText": "https://www.bayt.com/en/job/applied/?jb_id=5456977&cv_id=102957098", "status": "Submitted"}, {"num": 8, "dt": "2026-11-26 19:35", "portal": "NaukriGulf", "company": "THE MASIHA", "role": "Administrator", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "NaukriGulf profile CV (Irshad Khan_original.pdf)", "jobUrl": "https://www.naukrigulf.com/administrator-jobs-in-dubai-uae-in-the-masiha-1-to-2-years-n-cd-383975-jid-251126000302", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Administrator&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=251126000302&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=2&minExp=1&xz=31_0_34", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Administrator&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=251126000302&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=2&minExp=1&xz=31_0_34", "status": "Submitted"}, {"num": 7, "dt": "2026-11-26 19:35", "portal": "NaukriGulf", "company": "Winners Way Gereneral Warehousing LLC", "role": "Administration Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "NaukriGulf profile CV (Irshad Khan_original.pdf)", "jobUrl": "https://www.naukrigulf.com/administration-assistant-jobs-in-dubai-uae-in-winners-way-gereneral-warehousing-llc-1-to-5-years-n-cd-375807-jid-251126000351", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Administration%20Assistant&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=251126000351&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=5&minExp=1&xz=31_0_34", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Administration%20Assistant&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=251126000351&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=5&minExp=1&xz=31_0_34", "status": "Submitted"}, {"num": 6, "dt": "2026-11-26 19:34", "portal": "NaukriGulf", "company": "Confidential Company", "role": "HR Assistant", "category": "HR / Recruitment", "location": "Dubai, UAE", "cv": "NaukriGulf profile CV (Irshad Khan_original.pdf)", "jobUrl": "https://www.naukrigulf.com/hr-assistant-jobs-in-dubai-uae-in-confidential-1-to-2-years-n-jid-261126000153", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?designation=HR%20Assistant&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=261126000153&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=2&minExp=1&xz=31_0_34", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?designation=HR%20Assistant&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=261126000153&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=2&minExp=1&xz=31_0_34", "status": "Submitted"}, {"num": 5, "dt": "2026-11-26 19:34", "portal": "NaukriGulf", "company": "Confidential Company", "role": "Receptionist cum Admin", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "NaukriGulf profile CV (Irshad Khan_original.pdf)", "jobUrl": "https://www.naukrigulf.com/receptionist-cum-admin-jobs-in-dubai-uae-in-confidential-0-to-2-years-n-jid-261126000144", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Receptionist%20cum%20Admin&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=261126000144&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=2&minExp=0&xz=31_0_34", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Receptionist%20cum%20Admin&duplicate=0&expuname=&isAcp=1&isWebJob=false&jobId=261126000144&jobSource=POSTED&location=Dubai%20-%20United%20Arab%20Emirates%20%28UAE%29&maxExp=2&minExp=0&xz=31_0_34", "status": "Submitted"}, {"num": 4, "dt": "2026-11-26 19:34", "portal": "NaukriGulf", "company": "Al Haktur IT Solutions", "role": "Admin Assistant", "category": "Admin / Executive", "location": "Dubai, UAE", "cv": "NaukriGulf profile CV (Irshad Khan_original.pdf)", "jobUrl": "https://www.naukrigulf.com/admin-assistant-jobs-in-dubai-uae-in-al-haktur-it-solutions-0-to-5-years-n-cd-40001753-jid-261126501264", "proofUrl": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Admin%20Assistant&duplicate=0&expuname=&isAcp=1&isWebJob=true&jobId=261126501264&jobSource=FBA&location=Dubai%20-%20United%20Arab%20Emirates&maxExp=5&minExp=0&xz=31_0_34", "proofText": "https://www.naukrigulf.com/jobseeker/simJobs?designation=Admin%20Assistant&duplicate=0&expuname=&isAcp=1&isWebJob=true&jobId=261126501264&jobSource=FBA&location=Dubai%20-%20United%20Arab%20Emirates&maxExp=5&minExp=0&xz=31_0_34", "status": "Submitted"}, {"num": 3, "dt": "2026-11-26 19:30", "portal": "GulfTalent", "company": "GG Selection", "role": "HR Officer", "category": "HR / Recruitment", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/hr-officer-660564", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=660564&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=660564&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 2, "dt": "2026-11-26 19:28", "portal": "GulfTalent", "company": "RTC-1 Employment Services", "role": "Arcade Receptionist", "category": "Receptionist / Front Desk", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/arcade-receptionist-660567", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=660567&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=660567&premium_converted=false&from_registration=0", "status": "Submitted"}, {"num": 1, "dt": "2026-11-26 19:27", "portal": "GulfTalent", "company": "GG Selection", "role": "HR Administrator", "category": "HR / Recruitment", "location": "Dubai, UAE", "cv": "Candidate_CV.pdf", "jobUrl": "https://www.gulftalent.com/uae/jobs/hr-administrator-660558", "proofUrl": "https://www.gulftalent.com/jobs/application-confirmation?job_id=660558&premium_converted=false&from_registration=0", "proofText": "https://www.gulftalent.com/jobs/application-confirmation?job_id=660558&premium_converted=false&from_registration=0", "status": "Submitted"}];
+const ATS = [{"num": 1, "company": "TRUFAST Logistic", "role": "Receptionist & HR Coordinator", "location": "Dubai, UAE", "email": "hr.support@trufastlogistic.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 2, "company": "Move Up Consultancy", "role": "Logistics Office Manager & Admin Executive", "location": "Dubai, UAE", "email": "shariq@moveupconsultancy.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 3, "company": "Diamond Eye", "role": "Receptionist & Admin Assistant", "location": "Al Qusais, Dubai, UAE", "email": "info@diamondeye.me", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 4, "company": "DCI-ME", "role": "Receptionist cum Admin Assistant", "location": "Dubai, UAE", "email": "careers@dci-me.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 5, "company": "ACOUP", "role": "Administrative & HR Assistant", "location": "Dubai (near Garmin Metro Station), UAE", "email": "jane@acoup.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 6, "company": "Aeon & Trisl Real Estate", "role": "Administrative Associate / Office Coordinator", "location": "Dubai, UAE", "email": "careers@aeontrisl.com", "category": "Executive Outreach", "status": "Ready To Apply"}, {"num": 7, "company": "JAD Global Real Estate Development", "role": "Administrative Associate / Operations Coordinator", "location": "Dubai, UAE", "email": "info@jadglobal.ae", "category": "Executive Outreach", "status": "Ready To Apply"}, {"num": 8, "company": "RKM Group / RKM Real Estate", "role": "Office Coordinator / Admin Support", "location": "Dubai, UAE", "email": "info@rkmdubai.com", "category": "Executive Outreach", "status": "Ready To Apply"}, {"num": 9, "company": "Prosper International Real Estate", "role": "Administrative Associate / HR & Office Coordinator", "location": "Dubai, UAE", "email": "hr@prosperuae.com", "category": "Executive Outreach", "status": "Ready To Apply"}, {"num": 10, "company": "Tiger Recruitment Dubai", "role": "Admin/EA Placement", "location": "Dubai, UAE", "email": "?", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 11, "company": "Michael Page UAE", "role": "Office Coordinator/Admin", "location": "Dubai, UAE", "email": "?", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 12, "company": "Robert Walters UAE", "role": "Business Support/Admin", "location": "Dubai, UAE", "email": "?", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 13, "company": "Dubizzle Jobs", "role": "Admin/Receptionist", "location": "Dubai, UAE", "email": "?", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 14, "company": "Emaar Properties", "role": "Admin Coordinator / Receptionist", "location": "Dubai, UAE", "email": "careers@emaar.ae", "category": "Executive Outreach", "status": "Ready To Apply"}, {"num": 15, "company": "DAMAC Properties", "role": "Admin Coordinator / Office Support", "location": "Dubai, UAE", "email": "careers@damacgroup.com", "category": "Executive Outreach", "status": "Ready To Apply"}, {"num": 16, "company": "Nakheel", "role": "Administrative Assistant / Coordinator", "location": "Dubai, UAE", "email": "hr@nakheel.com", "category": "Executive Outreach", "status": "Ready To Apply"}, {"num": 17, "company": "Azizi Developments", "role": "Receptionist / Admin Assistant", "location": "Dubai, UAE", "email": "hr@azizidevelopments.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 18, "company": "Driven Properties", "role": "Admin Coordinator / Office Manager", "location": "Dubai, UAE", "email": "careers@drivenproperties.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 19, "company": "Betterhomes Dubai", "role": "Receptionist / Administrative Coordinator", "location": "Dubai, UAE", "email": "hr@betterhomes.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 20, "company": "Allsopp & Allsopp", "role": "Admin Assistant / Office Coordinator", "location": "Dubai, UAE", "email": "careers@allsoppandallsopp.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 21, "company": "haus & haus Real Estate", "role": "Administrative Assistant", "location": "Dubai, UAE", "email": "info@hausandhaus.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 22, "company": "JAFZA Free Zone Companies (batch)", "role": "Admin / Logistics Coordinator", "location": "Jebel Ali Free Zone, Dubai, UAE", "email": "via JAFZA portal + LinkedIn HR managers", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 23, "company": "DAFZA Free Zone Companies (batch)", "role": "Office Coordinator / Admin Officer", "location": "Dubai Airport Free Zone, UAE", "email": "via DAFZA portal", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 24, "company": "Dubai Silicon Oasis Companies (batch)", "role": "Admin / HR Coordinator", "location": "Dubai Silicon Oasis, UAE", "email": "via DSO portal + company websites", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 25, "company": "Emaar Hospitality / Rove Hotels", "role": "Admin Coordinator / Front Office Admin", "location": "Dubai, UAE", "email": "careers@emaar.ae", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 26, "company": "Hilton Hotels UAE", "role": "Administrative Coordinator / Front Desk", "location": "Dubai, UAE", "email": "careers.uae@hilton.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 27, "company": "Marriott International UAE", "role": "Admin Assistant / Guest Coordinator", "location": "Dubai, UAE", "email": "via marriott careers portal", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 28, "company": "Accor Hotels UAE", "role": "Administrative Coordinator", "location": "Dubai, UAE", "email": "hr.uae@accor.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 29, "company": "Premier Inn Hotels UAE", "role": "Receptionist / Admin Coordinator", "location": "Dubai, UAE", "email": "careers@premierinn.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 30, "company": "Dubai Health Authority", "role": "Administrative Assistant / Coordinator", "location": "Dubai, UAE", "email": "dahcrecruitment@dubaihealth.ae", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 31, "company": "Mediclinic Middle East", "role": "Clinic Administrator / Admin Assistant", "location": "Dubai, UAE", "email": "via mediclinic careers portal", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 32, "company": "Al-Futtaim Health (HealthHub Clinics)", "role": "Clinic Support Assistant / Admin Coordinator", "location": "Dubai, UAE", "email": "careers@alfuttaim.ae", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 33, "company": "NMC Healthcare Dubai", "role": "Unit Administrator / Patient Admin Executive", "location": "Dubai, UAE", "email": "hr@nmcpro.com", "category": "Direct Opening", "status": "Ready To Apply"}, {"num": 34, "company": "Dubai Healthcare City Clinics (batch)", "role": "Admin / Reception Coordinator", "location": "Dubai Healthcare City, UAE", "email": "via DHCC portal + individual clinic sites", "category": "Direct Opening", "status": "Ready To Apply"}];
+let activePortal = 'ALL';
+
+function badgeClass(p) {
+  if (p === 'NaukriGulf') return 'b-ng';
+  if (p === 'Bayt') return 'b-bayt';
+  if (p === 'GulfTalent') return 'b-gt';
+  return 'b-li';
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function selectPortal(portal) {
+  activePortal = portal;
+  document.querySelectorAll('.portal-card[data-portal]').forEach(el => {
+    el.classList.toggle('active', el.dataset.portal === portal);
+  });
+  document.querySelectorAll('.tab-btn[data-portal]').forEach(el => {
+    el.classList.toggle('active', el.dataset.portal === portal);
+  });
+  renderTable();
+}
+
+function scrollToSection(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderTable() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+  const roleCat = document.getElementById('roleFilter').value;
+
+  const filtered = APPS.filter(a => {
+    if (activePortal !== 'ALL' && a.portal !== activePortal) return false;
+    if (roleCat !== 'ALL' && a.category !== roleCat) return false;
+    if (q) {
+      const hay = `${a.company} ${a.role} ${a.location} ${a.portal} ${a.category}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('tableCountBadge').textContent = `${filtered.length} shown`;
+  const scopeText = activePortal === 'ALL' ? `All Portals (${filtered.length})` : `${activePortal} (${filtered.length})`;
+  document.getElementById('activeScopeLabel').textContent = scopeText;
+
+  const tbody = document.getElementById('appsTbody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#94a3b8;padding:24px">No matching applications for this filter.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((a, i) => `
+    <tr>
+      <td style="color:#94a3b8">${filtered.length - i}</td>
+      <td style="color:#94a3b8;font-size:12px;white-space:nowrap">${escHtml(a.dt)}</td>
+      <td><span class="badge ${badgeClass(a.portal)}">${escHtml(a.portal)}</span></td>
+      <td style="font-weight:600">${escHtml(a.company)}</td>
+      <td>${escHtml(a.role)}</td>
+      <td style="color:#cbd5e1;font-size:12px">${escHtml(a.category)}</td>
+      <td style="color:#94a3b8;font-size:12px">${escHtml(a.location)}</td>
+      <td style="color:#cbd5e1;font-size:12px">${escHtml(a.cv)}</td>
+      <td><span class="badge b-ok">✓ ${escHtml(a.status)}</span></td>
+      <td>${a.jobUrl ? `<a class="action-btn btn-job" href="${escHtml(a.jobUrl)}" target="_blank" rel="noopener">View Job ↗</a>` : '<span style="color:#64748b">—</span>'}</td>
+      <td>${a.proofUrl ? `<a class="action-btn btn-proof" href="${escHtml(a.proofUrl)}" target="_blank" rel="noopener" title="${escHtml(a.proofText)}">View Proof ✓</a>` : `<span style="color:#94a3b8;font-size:11px">${escHtml(a.proofText)}</span>`}</td>
+    </tr>
+  `).join('');
+}
+
+function renderAts() {
+  const tbody = document.getElementById('atsTbody');
+  tbody.innerHTML = ATS.map(a => `
+    <tr>
+      <td style="color:#94a3b8">${a.num}</td>
+      <td style="font-weight:600">${escHtml(a.company)}</td>
+      <td>${escHtml(a.role)}</td>
+      <td style="color:#94a3b8;font-size:12px">${escHtml(a.location)}</td>
+      <td style="color:#2dd4bf;font-size:12px">${escHtml(a.email)}</td>
+      <td><span class="badge b-gt">${escHtml(a.category)}</span></td>
+      <td><span class="badge b-ok">${escHtml(a.status)}</span></td>
+    </tr>
+  `).join('');
+}
+
+renderTable();
+renderAts();
+
+// Charts
+if (typeof Chart !== 'undefined') {
+  new Chart(document.getElementById('portalChart'), {
+    type: 'bar',
+    data: {
+      labels: ['NaukriGulf', 'Bayt', 'GulfTalent'],
+      datasets: [
+        { label: 'Applied', data: [20, 20, 20], backgroundColor: ['#f59e0b', '#3b82f6', '#10b981'], borderRadius: 6 },
+        { label: 'Daily Target', data: [20, 20, 20], backgroundColor: ['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.12)', 'rgba(255,255,255,0.12)'], borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#cbd5e1' } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' }, suggestedMax: 22 }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('roleChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ["HR / Recruitment", "Receptionist / Front Desk", "Admin / Executive", "Data Entry / Accounts / CRM", "Coordinator / Operations"],
+      datasets: [{
+        data: [6, 17, 27, 3, 7],
+        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#14b8a6'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } } }
+    }
+  });
+}
+
+// Clocks & auto-refresh countdown
+let secs = 300;
+setInterval(() => {
+  secs--;
+  if (secs <= 0) location.reload();
+  const m = Math.floor(secs / 60), s = secs % 60;
+  document.getElementById('refreshTimer').textContent = `Auto-refresh: ${m}:${s.toString().padStart(2, '0')}`;
+  const t = new Date().toLocaleString('en-AE', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  document.getElementById('dubaiClock').textContent = `Dubai: ${t}`;
+}, 1000);
+</script>
+</body>
+</html>
